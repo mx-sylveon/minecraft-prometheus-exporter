@@ -23,6 +23,8 @@ import io.prometheus.client.Collector;
 import io.prometheus.client.GaugeMetricFamily;
 import io.prometheus.client.Histogram;
 
+import static me.wesley1808.servercore.common.dynamic.DynamicSetting.*;
+
 /**
  * The MinecraftCollector class collects stats from the Minecraft server for
  * export.
@@ -123,6 +125,7 @@ public class MinecraftCollector extends Collector implements Collector.Describab
 			List<MetricFamilySamples> server_ticks = this.server_tick_seconds.collect();
 			MetricFamilySamples dim_chunks_loaded = this.collectDimensionChunksLoaded();
 			List<MetricFamilySamples> dim_ticks = this.dim_tick_seconds.collect();
+			List<GaugeMetricFamily> servercore_dynamic_metrics = this.collectServerCoreDynamicMetrics();
 
 			MetricFamilySamples entities = null;
 			int entities_init = 0;
@@ -138,6 +141,7 @@ public class MinecraftCollector extends Collector implements Collector.Describab
 				+ server_ticks.size()
 				+ 1 /* dim_chunks_loaded */
 				+ dim_ticks.size()
+				+ servercore_dynamic_metrics.size()
 			);
 			metrics.add(player_list);
 			if (entities != null) {
@@ -146,12 +150,40 @@ public class MinecraftCollector extends Collector implements Collector.Describab
 			metrics.addAll(server_ticks);
 			metrics.add(dim_chunks_loaded);
 			metrics.addAll(dim_ticks);
+			metrics.addAll(servercore_dynamic_metrics);
 
 			return metrics;
 		} catch (Exception e) {
 			LOG.error("Failed to collect metrics.", e);
 			return Collections.emptyList();
 		}
+	}
+
+	/**
+	 * Get the servercore dynamic settings metrics.
+	 *
+	 * @return The servercore dynamic settings metrics.
+	 */
+	private ArrayList<GaugeMetricFamily> collectServerCoreDynamicMetrics() {
+		ArrayList<GaugeMetricFamily> gauges = new ArrayList<>(4);
+
+		GaugeMetricFamily mobcapPercentageMetric = newDynamicMobcapPercentageMetric();
+		mobcapPercentageMetric.addMetric(List.of(), MOBCAP_PERCENTAGE.get());
+		gauges.add(mobcapPercentageMetric);
+
+		GaugeMetricFamily tickDistanceMetric = newDynamicTickDistanceMetric();
+		tickDistanceMetric.addMetric(List.of(), CHUNK_TICK_DISTANCE.get());
+		gauges.add(tickDistanceMetric);
+
+		GaugeMetricFamily simulationDistanceMetric = newDynamicSimulationDistanceMetric();
+		simulationDistanceMetric.addMetric(List.of(), SIMULATION_DISTANCE.get());
+		gauges.add(simulationDistanceMetric);
+
+		GaugeMetricFamily viewDistanceMetric = newDynamicViewDistanceMetric();
+		viewDistanceMetric.addMetric(List.of(), VIEW_DISTANCE.get());
+		gauges.add(viewDistanceMetric);
+
+		return gauges;
 	}
 
 	/**
@@ -279,6 +311,58 @@ public class MinecraftCollector extends Collector implements Collector.Describab
 			String name = dim.location().getPath();
 			return name.hashCode();
 		}
+	}
+
+	/**
+	 * Create a new metric for the servercore mobcap percentage.
+	 *
+	 * @return The mobcap percentage metric.
+	 */
+	private static GaugeMetricFamily newDynamicMobcapPercentageMetric() {
+		return new GaugeMetricFamily(
+			"mc_servercore_dynamic_mobcap_percentage",
+			"The current dynamic mobcap percentage.",
+			List.of()
+		);
+	}
+
+	/**
+	 * Create a new metric for the servercore dynamic tick distance.
+	 *
+	 * @return The dynamic tick distance metric.
+	 */
+	private static GaugeMetricFamily newDynamicTickDistanceMetric() {
+		return new GaugeMetricFamily(
+			"mc_servercore_dynamic_tick_distance_chunks",
+			"The current dynamic tick distance in chunks.",
+			List.of()
+		);
+	}
+
+	/**
+	 * Create a new metric for the servercore dynamic simulation distance.
+	 *
+	 * @return The dynamic simulation distance metric.
+	 */
+	private static GaugeMetricFamily newDynamicSimulationDistanceMetric() {
+		return new GaugeMetricFamily(
+			"mc_servercore_dynamic_simulation_distance_chunks",
+			"The current dynamic simulation distance in chunks.",
+			List.of()
+		);
+	}
+
+	/**
+	 * Create a new metric for the servercore dynamic view distance.
+	 *
+	 * @return The dynamic view distance metric.
+	 */
+	private static GaugeMetricFamily newDynamicViewDistanceMetric() {
+		return new GaugeMetricFamily(
+			"mc_servercore_dynamic_view_distance_chunks",
+			"The current dynamic view distance in chunks.",
+			List.of()
+		);
 	}
 
 	/**
